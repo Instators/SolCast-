@@ -63,3 +63,7 @@ npm run build
 - What you type is sent to Exa and to the AI provider, so don't enter anything secret.
 
 Built with Next.js 15, React 18 and TypeScript.
+
+## Licence
+
+[MIT](LICENSE)
