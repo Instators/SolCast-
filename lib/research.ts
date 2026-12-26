@@ -35,7 +35,7 @@ export function toSources(payload: unknown, limit = 5): Source[] {
       url: url.href,
       site,
       published: /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : null,
-      excerpt: highlights.filter((h) => typeof h === "string").join(" ").replace(/\s+/g, " ").trim().slice(0, 320),
+      excerpt: highlights.filter((h) => typeof h === "string").join(" ").replace(/(^|\s)#{1,6}(?=\s)/g, " ").replace(/\s+/g, " ").trim().slice(0, 320),
     });
     if (sources.length === limit) break;
   }

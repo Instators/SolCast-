@@ -17,7 +17,7 @@ test("input: trims good input and rejects bad input", () => {
 test("sources: drops unsafe links and repeated sites", () => {
   const sources = toSources({
     results: [
-      { title: "A", url: "https://www.a.example/one", publishedDate: "2026-11-02T00:00:00.000Z", highlights: ["Saves  USDC.", 4] },
+      { title: "A", url: "https://www.a.example/one", publishedDate: "2026-11-02T00:00:00.000Z", highlights: ["### Saves  USDC.", 4] },
       { title: "A again", url: "https://a.example/two" },
       { title: "Bad", url: "javascript:alert(1)" },
       { title: "", url: "https://b.example/", publishedDate: "soon" },
