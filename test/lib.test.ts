@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readInput } from "../lib/input.ts";
+import { buildKit, toPosts } from "../lib/kit.ts";
 import { overLimit } from "../lib/limit.ts";
 import { toSources } from "../lib/research.ts";
-import { parseKit, writerKey } from "../lib/writer.ts";
 
 const project = { projectName: "Tidepool", description: "A savings app for people paid in USDC.", strategy: "", apy: "" };
 
@@ -31,11 +31,21 @@ test("sources: drops unsafe links and repeated sites", () => {
   assert.deepEqual(toSources({}), []);
 });
 
-test("launch kit: reads fenced JSON and rejects incomplete replies", () => {
-  const kit = { twitterThread: ["one", "two", "three"], launchPost: "post", oneLiner: "line", pitchSummary: "pitch" };
-  assert.deepEqual(parseKit("```json\n" + JSON.stringify(kit) + "\n```"), kit);
-  assert.throws(() => parseKit(JSON.stringify({ ...kit, launchPost: "" })));
-  assert.throws(() => parseKit("Sorry, I can't."));
+test("launch kit: uses only what the builder wrote", () => {
+  const kit = buildKit(project);
+  assert.equal(kit.oneLiner, "Tidepool: A savings app for people paid in USDC.");
+  assert.ok(kit.launchPost.includes(project.description));
+  assert.doesNotMatch(JSON.stringify(kit), /APY|yield|How it works/i);
+  const full = buildKit({ ...project, apy: "4.2", strategy: "Lending" });
+  assert.match(full.pitchSummary, /How it works: Lending\. Stated APY: 4\.2%\./);
+});
+
+test("launch kit: every post fits and no words are lost", () => {
+  const long = `${"word ".repeat(200)}end. ${"x".repeat(400)}`;
+  const posts = toPosts(long);
+  assert.ok(posts.every((post) => post.length <= 260));
+  assert.equal(posts.join("").replace(/\s/g, ""), long.replace(/\s/g, ""));
+  assert.ok(buildKit({ ...project, description: long }).oneLiner.length <= 140);
 });
 
 test("limits: stops one visitor, then the whole site", async () => {
@@ -48,25 +58,4 @@ test("limits: stops one visitor, then the whole site", async () => {
   assert.match((await visit("192.0.2.1")) ?? "", /hour/);
   assert.equal(await visit("192.0.2.2"), null);
   assert.match((await visit("192.0.2.3")) ?? "", /today/);
-});
-
-test("writer key: the Vercel token only goes to Vercel's AI Gateway", () => {
-  const saved = { ...process.env };
-  const headers = new Headers({ "x-vercel-oidc-token": "token" });
-  try {
-    delete process.env.AI_API_KEY;
-    delete process.env.VERCEL_OIDC_TOKEN;
-    process.env.AI_MODEL = "model";
-    process.env.AI_BASE_URL = "https://ai-gateway.vercel.sh/v1";
-    assert.equal(writerKey(headers), "token");
-    assert.equal(writerKey(new Headers()), null);
-    for (const url of ["https://api.example.com/v1", "https://ai-gateway.vercel.sh.example.com/v1", "http://ai-gateway.vercel.sh/v1"]) {
-      process.env.AI_BASE_URL = url;
-      assert.equal(writerKey(headers), null);
-    }
-    process.env.AI_API_KEY = "key";
-    assert.equal(writerKey(headers), "key");
-  } finally {
-    process.env = saved;
-  }
 });

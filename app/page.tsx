@@ -31,8 +31,8 @@ type Tab = "thread" | "launch" | "oneliner" | "pitch" | "similar";
 const RESEARCH_NOTE = {
   found: "",
   none: "No similar projects came up. Try a more specific description.",
-  failed: "The search didn't work this time, so this kit was written without it.",
-  off: "Research isn't switched on yet, so this kit was written without it.",
+  failed: "The search didn't work this time, so there are no similar projects to show.",
+  off: "Research isn't switched on yet.",
 };
 
 const TABS: { id: Tab; label: string; emoji: string }[] = [
@@ -205,7 +205,7 @@ export default function Home() {
               </button>
 
               <p className="form-note">
-                Your description is sent to a search service and an AI model. Check the facts before you post.
+                Your description is sent to Exa to find similar projects. Check the copy before you post.
               </p>
             </div>
           </section>
