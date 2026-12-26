@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readInput } from "../lib/input.ts";
 import { overLimit } from "../lib/limit.ts";
 import { toSources } from "../lib/research.ts";
-import { parseKit } from "../lib/writer.ts";
+import { parseKit, writerKey } from "../lib/writer.ts";
 
 const project = { projectName: "Tidepool", description: "A savings app for people paid in USDC.", strategy: "", apy: "" };
 
@@ -48,4 +48,25 @@ test("limits: stops one visitor, then the whole site", async () => {
   assert.match((await visit("192.0.2.1")) ?? "", /hour/);
   assert.equal(await visit("192.0.2.2"), null);
   assert.match((await visit("192.0.2.3")) ?? "", /today/);
+});
+
+test("writer key: the Vercel token only goes to Vercel's AI Gateway", () => {
+  const saved = { ...process.env };
+  const headers = new Headers({ "x-vercel-oidc-token": "token" });
+  try {
+    delete process.env.AI_API_KEY;
+    delete process.env.VERCEL_OIDC_TOKEN;
+    process.env.AI_MODEL = "model";
+    process.env.AI_BASE_URL = "https://ai-gateway.vercel.sh/v1";
+    assert.equal(writerKey(headers), "token");
+    assert.equal(writerKey(new Headers()), null);
+    for (const url of ["https://api.example.com/v1", "https://ai-gateway.vercel.sh.example.com/v1", "http://ai-gateway.vercel.sh/v1"]) {
+      process.env.AI_BASE_URL = url;
+      assert.equal(writerKey(headers), null);
+    }
+    process.env.AI_API_KEY = "key";
+    assert.equal(writerKey(headers), "key");
+  } finally {
+    process.env = saved;
+  }
 });

@@ -38,7 +38,7 @@ npm run dev
 | Variable | Needed | What it does |
 |---|---|---|
 | `AI_BASE_URL` | Yes | Address of the chat API, such as `https://api.openai.com/v1` |
-| `AI_API_KEY` | Yes | Key for that API |
+| `AI_API_KEY` | Usually | Key for that API. Leave it out on Vercel if `AI_BASE_URL` is `https://ai-gateway.vercel.sh/v1`: the deployment signs in by itself |
 | `AI_MODEL` | Yes | Model name |
 | `EXA_API_KEY` | For research | Finds similar projects |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Recommended online | Upstash Redis, so usage limits hold across server instances |

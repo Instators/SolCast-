@@ -8,7 +8,16 @@ export interface LaunchKit {
   pitchSummary: string;
 }
 
-export const writerReady = () => Boolean(process.env.AI_BASE_URL && process.env.AI_API_KEY && process.env.AI_MODEL);
+/**
+ * AI_API_KEY if set. Without one, a Vercel deployment can sign in to Vercel's AI Gateway
+ * with its own short-lived token. That token is never offered to any other address.
+ */
+export function writerKey(headers: Headers): string | null {
+  if (!process.env.AI_BASE_URL || !process.env.AI_MODEL) return null;
+  if (process.env.AI_API_KEY) return process.env.AI_API_KEY;
+  if (!/^https:\/\/ai-gateway\.vercel\.sh\//.test(process.env.AI_BASE_URL)) return null;
+  return headers.get("x-vercel-oidc-token") || process.env.VERCEL_OIDC_TOKEN || null;
+}
 
 const SYSTEM = `You write launch copy for early-stage crypto builders.
 
@@ -44,10 +53,10 @@ export function parseKit(reply: string): LaunchKit {
 }
 
 /** Writes the launch kit with any OpenAI-compatible chat API. */
-export async function writeKit(input: ProjectInput, sources: Source[]): Promise<LaunchKit> {
+export async function writeKit(input: ProjectInput, sources: Source[], key: string): Promise<LaunchKit> {
   const res = await fetch(`${(process.env.AI_BASE_URL ?? "").replace(/\/+$/, "")}/chat/completions`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.AI_API_KEY}` },
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: process.env.AI_MODEL,
       messages: [
