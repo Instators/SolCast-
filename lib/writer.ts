@@ -72,7 +72,10 @@ export async function writeKit(input: ProjectInput, sources: Source[], key: stri
     }),
     signal: AbortSignal.timeout(40_000),
   });
-  if (!res.ok) throw new Error(`The writing model answered ${res.status}`);
+  if (!res.ok) {
+    const error = (await res.json().catch(() => null))?.error;
+    throw new Error(`The writing model answered ${res.status} ${String(error?.type ?? "")} ${String(error?.message ?? "").slice(0, 200)}`.trim());
+  }
   const reply = (await res.json())?.choices?.[0]?.message?.content;
   if (typeof reply !== "string") throw new Error("The writing model sent no text");
   return parseKit(reply);
