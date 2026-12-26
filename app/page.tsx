@@ -9,20 +9,38 @@ interface FormData {
   description: string;
 }
 
+interface Source {
+  title: string;
+  url: string;
+  site: string;
+  published: string | null;
+  excerpt: string;
+}
+
 interface GeneratedContent {
   twitterThread: string[];
   launchPost: string;
   oneLiner: string;
   pitchSummary: string;
+  sources: Source[];
+  research: "found" | "none" | "failed" | "off";
 }
 
-type Tab = "thread" | "launch" | "oneliner" | "pitch";
+type Tab = "thread" | "launch" | "oneliner" | "pitch" | "similar";
+
+const RESEARCH_NOTE = {
+  found: "",
+  none: "No similar projects came up. Try a more specific description.",
+  failed: "The search didn't work this time, so this kit was written without it.",
+  off: "Research isn't switched on yet, so this kit was written without it.",
+};
 
 const TABS: { id: Tab; label: string; emoji: string }[] = [
   { id: "thread",   label: "Twitter Thread", emoji: "🧵" },
   { id: "launch",   label: "Launch Post",    emoji: "🚀" },
   { id: "oneliner", label: "One-Liner",      emoji: "⚡" },
   { id: "pitch",    label: "Pitch Summary",  emoji: "💼" },
+  { id: "similar",  label: "Similar Projects", emoji: "🔎" },
 ];
 
 async function generateContent(form: FormData): Promise<GeneratedContent> {
@@ -31,8 +49,9 @@ async function generateContent(form: FormData): Promise<GeneratedContent> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(form),
   });
-  if (!res.ok) throw new Error("Generation failed");
-  return res.json();
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data) throw new Error(data?.error ?? "Something went wrong. Please try again.");
+  return data;
 }
 
 function CopyButton({ text }: { text: string }) {
@@ -87,6 +106,7 @@ export default function Home() {
     launch:   output?.launchPost ?? "",
     oneliner: output?.oneLiner ?? "",
     pitch:    output?.pitchSummary ?? "",
+    similar:  output?.sources.map((s) => `${s.title}\n${s.url}`).join("\n\n") ?? "",
   };
 
   return (
@@ -185,7 +205,7 @@ export default function Home() {
               </button>
 
               <p className="form-note">
-                Powered by AI · Built from SolNeutral experience
+                Your description is sent to a search service and an AI model. Check the facts before you post.
               </p>
             </div>
           </section>
@@ -208,7 +228,7 @@ export default function Home() {
                   <strong>Generate Content</strong> to get your launch kit.
                 </p>
                 <div className="empty-previews">
-                  {["Twitter Thread", "Launch Post", "One-Liner", "Pitch Summary"].map((l) => (
+                  {["Twitter Thread", "Launch Post", "One-Liner", "Pitch Summary", "Similar Projects"].map((l) => (
                     <div key={l} className="empty-preview-item">{l}</div>
                   ))}
                 </div>
@@ -236,7 +256,7 @@ export default function Home() {
                       {TABS.find((t) => t.id === activeTab)?.emoji}{" "}
                       {TABS.find((t) => t.id === activeTab)?.label}
                     </span>
-                    <CopyButton text={tabContent[activeTab]} />
+                    {tabContent[activeTab] && <CopyButton text={tabContent[activeTab]} />}
                   </div>
 
                   {activeTab === "thread" && (
@@ -246,7 +266,7 @@ export default function Home() {
                           <div className="tweet-num">{i + 1}/{output.twitterThread.length}</div>
                           <p className="tweet-text">{tweet}</p>
                           <div className="tweet-chars">
-                            <span className={tweet.length > 240 ? "chars-warn" : "chars-ok"}>
+                            <span className={tweet.length > 280 ? "chars-over" : tweet.length > 240 ? "chars-warn" : "chars-ok"}>
                               {tweet.length}/280
                             </span>
                           </div>
@@ -273,6 +293,24 @@ export default function Home() {
                   {activeTab === "pitch" && (
                     <div className="text-output">
                       <p>{output.pitchSummary}</p>
+                    </div>
+                  )}
+
+                  {activeTab === "similar" && (
+                    <div className="source-list">
+                      {output.sources.length === 0 && <p className="source-note">{RESEARCH_NOTE[output.research]}</p>}
+                      {output.sources.map((s) => (
+                        <article key={s.url} className="source">
+                          <a className="source-title" href={s.url} target="_blank" rel="noopener noreferrer nofollow">
+                            {s.title}
+                          </a>
+                          <p className="source-meta">
+                            {s.site}
+                            {s.published && ` · ${s.published}`}
+                          </p>
+                          {s.excerpt && <p className="source-excerpt">{s.excerpt}</p>}
+                        </article>
+                      ))}
                     </div>
                   )}
                 </div>

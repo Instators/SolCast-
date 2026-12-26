@@ -469,6 +469,7 @@ body {
 
 .chars-ok  { color: var(--text-dim); }
 .chars-warn { color: var(--amber); }
+.chars-over { color: #f87171; }
 
 /* Text output */
 .text-output {
@@ -532,6 +533,16 @@ body {
   cursor: not-allowed;
 }
 
+/* Similar projects */
+.source-list { max-height: 520px; overflow-y: auto; }
+.source { padding: 1rem; border-bottom: 1px solid var(--border); }
+.source:last-child { border-bottom: none; }
+.source-title { color: var(--green); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.source-title:hover, .source-title:focus-visible { text-decoration: underline; }
+.source-meta { font-family: var(--font-mono); font-size: 0.7rem; color: #8a9bb3; margin-top: 2px; }
+.source-excerpt { font-size: 0.8rem; margin-top: 0.4rem; overflow-wrap: anywhere; }
+.source-note { padding: 1.25rem; color: #8a9bb3; }
+
 /* ── Footer ─────────────────────────────────── */
 .footer {
   border-top: 1px solid var(--border);
@@ -563,4 +574,9 @@ body {
     padding: 1rem;
   }
   .header-tagline { display: none; }
+}
+
+@media (max-width: 700px) {
+  .tabs { flex-wrap: wrap; }
+  .tab { flex: 1 1 45%; }
 }
